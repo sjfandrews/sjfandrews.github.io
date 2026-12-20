@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "bibtex"
+require_relative "../bin/research_map"
 
 module ResearchMap
   # Keep Scholar's list and the interactive views on the same bibliography.
@@ -8,22 +9,24 @@ module ResearchMap
     site = @context.registers[:site]
     path = site.in_source_dir("_bibliography", "papers.bib")
     entries = BibTeX.open(path).entries.values.select { |e| e[:year].to_s.match?(/\A\d{4}\z/) }
+    excluded = data["papers"].filter_map { |doi, theme| doi unless theme }
+    data = MapRefresh.run(site, entries, data)
     # DOI rows are stable IDs for the cached OpenAlex graph. A null theme means list only.
     index = data["papers"].each_with_index.to_h { |(doi, _), i| [doi, i] }
     records = entries.map do |e|
-      doi = e[:doi].to_s.downcase.strip.sub(%r{\Ahttps?://(?:dx\.)?doi\.org/}, "")
+      doi = MapRefresh.doi(e[:doi])
       id = index[doi]
-      { key: e.key.to_s, year: e[:year].to_s.to_i, id: id, theme: id && data["papers"][id][1],
+      { key: e.key.to_s, year: e[:year].to_s.to_i, id: id, excluded: excluded.include?(doi), theme: id && data["papers"][id][1],
         terms: map_terms(e) }
     end
     seeds = records.select { |p| p[:theme] }
     records.each do |p|
-      next if p[:id]
+      next if p[:theme] || p[:excluded]
 
       p[:theme] = infer_theme(p, seeds)
       p[:inferred] = true
     end
-    nodes = records.select { |p| p[:theme] }.map { |p| p.except(:terms) }
+    nodes = records.select { |p| p[:theme] }.map { |p| p.except(:terms, :excluded) }
     ids = nodes.each_with_index.filter_map { |p, i| [p[:id], i] if p[:id] }.to_h
     links = data["links"].filter_map do |a, b, count|
       [ids[a], ids[b], count] if ids[a] && ids[b]
@@ -42,7 +45,7 @@ module ResearchMap
     end.uniq
   end
 
-  # New records never create citation links or become seeds for further matches.
+  # Papers without indexed references never create links or become seeds for further matches.
   def infer_theme(paper, seeds)
     terms = paper[:terms]
     scores = seeds.group_by { |p| p[:theme] }.map do |theme, group|

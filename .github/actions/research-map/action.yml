@@ -1,0 +1,24 @@
+name: Prepare research map
+description: Reuse the last good OpenAlex snapshot and install Leiden dependencies when needed
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: echo "RESEARCH_MAP_CACHE=$RUNNER_TEMP/research-map" >> "$GITHUB_ENV"
+    - uses: actions/cache@v4
+      id: map
+      with:
+        path: ${{ runner.temp }}/research-map
+        key: research-map-v1-${{ hashFiles('_bibliography/papers.bib', '_data/research_map.json', 'bin/research_map.*') }}
+        restore-keys: research-map-v1-
+    - name: Install R dependencies on cache miss
+      if: steps.map.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        # Avoid saving the old snapshot under the new key if OpenAlex is down.
+        if [ -f "$RESEARCH_MAP_CACHE/snapshot.json" ]; then
+          mv "$RESEARCH_MAP_CACHE" "$RUNNER_TEMP/previous-map"
+          echo "RESEARCH_MAP_PREVIOUS=$RUNNER_TEMP/previous-map/snapshot.json" >> "$GITHUB_ENV"
+        fi
+        sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends \
+          r-cran-igraph r-cran-jsonlite r-cran-matrix || echo "::warning::Using the cached map if R packages are unavailable."
