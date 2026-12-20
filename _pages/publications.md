@@ -3,14 +3,33 @@ layout: page
 permalink: /publications/
 title: publications
 description: Peer-reviewed publications and scholarly contributions
-years: [2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2014, 2013]
 nav: true
 nav_order: 2
 ---
-<!-- _pages/publications.md -->
+{% assign research = site.data.research_map | research_map %}
+<link rel="stylesheet" href="{{ '/assets/css/research-map.css' | relative_url }}">
+<section class="research-map" hidden aria-label="Explore my research" data-graph="{{ research.graph | jsonify | escape }}">
+  <div class="rm-tools">
+    <span>Explore my research</span>
+    <div role="group" aria-label="View">
+      <button type="button" aria-pressed="true">Map</button>
+      <button type="button" aria-pressed="false">Timeline</button>
+    </div>
+  </div>
+  <div class="rm-plot"></div>
+  <div class="rm-caption" aria-live="polite"></div>
+  <details>
+    <summary>How the map works</summary>
+    <p>Each dot represents a paper. Select a dot, then follow the title to the full citation. Lines connect papers that cite the same sources. Wider bands indicate more connections between themes.</p>
+    <p>The six theme names reflect paper titles and OpenAlex topics. The groups come from a Leiden analysis of shared references, adjusted for reference list length. New papers may be placed by title and abstract similarity until the reference data are updated. The full list includes work outside these themes.</p>
+    <p>Inspired by <a href="https://github.com/xuyiqing/research-map">Yiqing Xu’s research map</a>.</p>
+  </details>
+</section>
+<script defer src="{{ '/assets/js/research-map.js' | relative_url }}"></script>
+
 <div class="publications">
 
-{%- for y in page.years %}
+{%- for y in research.years %}
   <h2 class="year">{{y}}</h2>
   {% bibliography -f papers -q @*[year={{y}}]* %}
 {% endfor %}

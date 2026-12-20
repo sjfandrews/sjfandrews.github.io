@@ -1,0 +1,50 @@
+.research-map {
+  margin: 1.5rem 0 2rem;
+  padding: 1rem 0;
+  border-block: 1px solid var(--global-divider-color);
+  font-size: .9rem;
+}
+.rm-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.rm-tools span { font-size: 1.1rem; font-weight: 500; }
+.rm-tools button {
+  font: inherit;
+  background: transparent;
+  color: var(--global-theme-color);
+  padding: .3rem .65rem;
+  border: 1px solid transparent;
+  border-radius: .25rem;
+  cursor: pointer;
+}
+[data-theme=dark] .rm-tools button, [data-theme=dark] .research-map summary, [data-theme=dark] .rm-caption a { color: #72befa; }
+.rm-tools button[aria-pressed=true] { border-color: currentColor; }
+.rm-plot svg { display: block; width: 100%; margin: .5rem auto; }
+.rm-plot text { paint-order: stroke; stroke: var(--global-bg-color); stroke-width: 5px; stroke-linejoin: round; fill: currentColor; font-family: inherit; font-size: 14px; font-weight: 500; }
+.rm-t0 { color: #ae481b; }
+.rm-t1 { color: #886200; }
+.rm-t2 { color: #106c9d; }
+.rm-t3 { color: #74509b; }
+.rm-t4 { color: #ab3565; }
+.rm-t5 { color: #00736b; }
+[data-theme=dark] .rm-t0 { color: #ff996e; }
+[data-theme=dark] .rm-t1 { color: #eac253; }
+[data-theme=dark] .rm-t2 { color: #72befa; }
+[data-theme=dark] .rm-t3 { color: #c79cf4; }
+[data-theme=dark] .rm-t4 { color: #ff8eb4; }
+[data-theme=dark] .rm-t5 { color: #60d1bf; }
+.rm-band { stroke: var(--global-divider-color); }
+.rm-cloud { fill: currentColor; opacity: .09; }
+.rm-link { stroke: currentColor; opacity: .55; }
+.rm-dot { cursor: pointer; }
+.rm-active .rm-dot:not(.rm-lit), .rm-active .rm-band { opacity: .18; }
+.rm-selected circle:last-child { stroke: var(--global-text-color); stroke-width: 2; }
+.rm-caption { min-height: 3.5em; line-height: 1.5; }
+.rm-caption a { font-weight: 500; }
+.research-map summary { color: var(--global-theme-color); cursor: pointer; }
+.research-map details p { margin: .6rem 0 0; }
+.publications [id]:target { scroll-margin-top: 6rem; outline: 1px solid var(--global-theme-color); outline-offset: .3rem; }
