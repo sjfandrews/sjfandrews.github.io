@@ -20,7 +20,7 @@ nav_order: 2
   <div class="rm-caption" aria-live="polite"></div>
   <details>
     <summary>How the map works</summary>
-    <p>Each dot represents a paper. Select a dot, then follow the title to the full citation. Lines connect papers that cite the same sources. Wider bands indicate more connections between themes.</p>
+    <p>Each dot represents a paper. Select a theme to browse its papers or a dot to see up to three papers with the most references in common. Follow the selected title to its full citation. Use the arrow keys to move between dots, Enter to select and Escape to clear. Wider bands represent more pairs of papers that share sources across themes.</p>
     <p>The six theme names reflect paper titles and OpenAlex topics. The groups come from a Leiden analysis of shared references, adjusted for reference list length. When the bibliography changes, the map updates using OpenAlex references. Papers without shared references may be matched by title and abstract. The full list includes work outside these themes.</p>
     <p>Inspired by <a href="https://github.com/xuyiqing/research-map">Yiqing Xu’s research map</a>.</p>
   </details>
