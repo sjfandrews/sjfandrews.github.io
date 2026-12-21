@@ -24,6 +24,14 @@ The local site is available at `http://127.0.0.1:4000/` by default.
 
 Theme runtime files are supplied by the pinned `al_folio_core` and related `al_*` gems. Intentional local overrides are recorded in `.al-folio-overrides.yml` so dependency updates can flag upstream drift.
 
+## Research map
+
+Add published records to `_bibliography/papers.bib` and build normally. The publications page derives its year headings from the bibliography. The map uses the nine curated themes in `_data/research_landscape.json`. Check the build log for new papers marked as estimated or list only.
+
+When the bibliography changes, Jekyll refreshes OpenAlex references and runs Leiden for reference analysis. Existing labels, coordinates and hybrid citation rankings stay fixed. GitHub Actions caches successful refreshes. Local refreshes use R with `igraph`, `Matrix` and `jsonlite`. Run `bundle exec ruby bin/test_research_map.rb` for offline checks.
+
+See the [research map decision log](docs/research-map.md) for the experiments, update process and snapshot maintenance.
+
 ## Deployment
 
 Pull requests build with read-only permissions and publish a review artifact. A push to `master` runs `bin/deploy`, rebuilds the site, and publishes the generated output to `gh-pages` for the `sjfandrews.com` custom domain.

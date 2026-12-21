@@ -19,3 +19,5 @@ vendor
 # Python bytecode from bin/ helper scripts
 __pycache__/
 *.pyc
+
+.research-map-cache/

@@ -26,6 +26,7 @@ jobs:
         ruby-version: '3.3.5'
         bundler: '4.0.6'
         bundler-cache: true
+    - uses: ./.github/actions/research-map
     - name: Build website
       env:
         JEKYLL_ENV: production
@@ -54,6 +55,7 @@ jobs:
         ruby-version: '3.3.5'
         bundler: '4.0.6'
         bundler-cache: true
+    - uses: ./.github/actions/research-map
     - name: Setup deploy options
       id: setup
       run: |
@@ -62,6 +64,8 @@ jobs:
         echo "SRC_BRANCH=${GITHUB_REF#refs/heads/}" >> $GITHUB_OUTPUT
         echo "DEPLOY_BRANCH=gh-pages" >> $GITHUB_OUTPUT
     - name: Deploy website
+      env:
+        OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
       run: |
         yes | bash bin/deploy --verbose \
           --src ${{ steps.setup.outputs.SRC_BRANCH }} \
