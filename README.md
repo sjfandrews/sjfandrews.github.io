@@ -26,11 +26,11 @@ Theme runtime files are supplied by the pinned `al_folio_core` and related `al_*
 
 ## Research map
 
-Edit `_bibliography/papers.bib` and build as usual. On a changed bibliography, Jekyll requests public DOI and reference data from OpenAlex. It runs weighted Leiden clustering in R at resolution 1.4 with 100 starts. Reference overlap is normalized by the geometric mean of reference counts. The build log reports theme changes.
+Add published records to `_bibliography/papers.bib` and build normally. The publications page derives its year headings from the bibliography. The map uses the nine curated themes in `_data/research_landscape.json`. Check the build log for new papers marked as estimated or list only.
 
-The published labels and fallback graph live in `_data/research_map.json`. Each paper row holds a DOI and a zero-based theme index. A null theme keeps the item in the publication list only. Link endpoints are row indices, so preserve row order. Clusters inherit the most common established label among their members. Unmatched papers can appear by text similarity without creating artificial citation links.
+When the bibliography changes, Jekyll refreshes OpenAlex references and runs Leiden for reference analysis. Existing labels, coordinates and hybrid citation rankings stay fixed. GitHub Actions caches successful refreshes. Local refreshes use R with `igraph`, `Matrix` and `jsonlite`. Run `bundle exec ruby bin/test_research_map.rb` for offline checks.
 
-GitHub Actions prepares R and caches the last successful graph. An optional `OPENALEX_API_KEY` repository secret is used only on deployment. Local refreshes need R with `igraph`, `Matrix` and `jsonlite`. If the API or R is unavailable, the site uses its last good snapshot or the checked-in graph. A newly published paper missing from OpenAlex is checked again on the next bibliography change. To refresh sooner locally, use a fresh `RESEARCH_MAP_CACHE` directory. Run `bundle exec ruby bin/test_research_map.rb` for offline checks.
+See the [research map decision log](docs/research-map.md) for the experiments, update process and snapshot maintenance.
 
 ## Deployment
 

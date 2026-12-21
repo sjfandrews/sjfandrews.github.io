@@ -6,28 +6,28 @@ description: Peer-reviewed publications and scholarly contributions
 nav: true
 nav_order: 2
 ---
-{% assign research = site.data.research_map | research_map %}
+{% assign research = site.data.research_landscape | research_map %}
 <link rel="stylesheet" href="{{ '/assets/css/research-map.css' | relative_url }}">
 <section class="research-map" hidden aria-label="Explore my research" data-graph="{{ research.graph | jsonify | escape }}">
   <div class="rm-tools">
-    <span>Explore my research</span>
-    <div role="group" aria-label="View">
-      <button type="button" aria-pressed="true">Map</button>
-      <button type="button" aria-pressed="false">Timeline</button>
-    </div>
+    <span>Research landscape</span>
+    <label><input class="rm-contours" type="checkbox" checked> Contours</label>
   </div>
   <div class="rm-plot"></div>
+  <label class="rm-years">Published through <input type="range" step="1"><output></output></label>
   <div class="rm-caption" aria-live="polite"></div>
   <details>
     <summary>How the map works</summary>
-    <p>Each dot represents a paper. Select a theme to browse its papers or a dot to see up to three papers with the most references in common. Follow the selected title to its full citation. Use the arrow keys to move between dots, Enter to select and Escape to clear. Wider bands represent more pairs of papers that share sources across themes.</p>
-    <p>The six theme names reflect paper titles and OpenAlex topics. The groups come from a Leiden analysis of shared references, adjusted for reference list length. When the bibliography changes, the map updates using OpenAlex references. Papers without shared references may be matched by title and abstract. The full list includes work outside these themes.</p>
-    <p>Inspired by <a href="https://github.com/xuyiqing/research-map">Yiqing Xu’s research map</a>.</p>
+    <p>Each dot represents a publication. Nearby papers tend to discuss similar ideas. The map uses SPECTER2 title and abstract embeddings projected with t-SNE. Papers without abstracts use titles alone. New papers with a close text match have estimated positions.</p>
+    <p>Colours show nine curated research themes. Contours show where papers in each theme concentrate. Grey dots represent other scholarly contributions.</p>
+    <p>Curves connect up to five related papers. The ranking combines shared references (60%) and co-citations (40%) from OpenAlex, giving more weight to shared references when citations are sparse. Papers outside the snapshot use shared references when available.</p>
+    <p>The slider filters the publication list and highlights papers published through the selected year. The underlying map stays fixed. Use the arrow keys to move between papers, Enter to select and Escape to clear. Select a paper’s theme to filter the list.</p>
+    <p>Based on <a href="https://huggingface.co/allenai/specter2">SPECTER2</a> and inspired by <a href="https://github.com/TutteInstitute/datamapplot">DataMapPlot</a> and <a href="https://github.com/xuyiqing/research-map">Yiqing Xu’s research map</a>.</p>
   </details>
 </section>
 <script defer src="{{ '/assets/js/research-map.js' | relative_url }}"></script>
 
-<div class="publications">
+<div class="publications" id="publication-list">
 
 {%- for y in research.years %}
   <h2 class="year">{{y}}</h2>

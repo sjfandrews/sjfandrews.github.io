@@ -9,8 +9,8 @@ runs:
       id: map
       with:
         path: ${{ runner.temp }}/research-map
-        key: research-map-v1-${{ hashFiles('_bibliography/papers.bib', '_data/research_map.json', 'bin/research_map.*') }}
-        restore-keys: research-map-v1-
+        key: research-map-v2-${{ hashFiles('_bibliography/papers.bib', 'bin/research_map.*') }}
+        restore-keys: research-map-v2-
     - name: Install R dependencies on cache miss
       if: steps.map.outputs.cache-hit != 'true'
       shell: bash

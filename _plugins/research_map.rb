@@ -4,38 +4,55 @@ require "bibtex"
 require_relative "../bin/research_map"
 
 module ResearchMap
-  # Keep Scholar's list and the interactive views on the same bibliography.
-  def research_map(data)
+  def research_map(landscape)
     site = @context.registers[:site]
     path = site.in_source_dir("_bibliography", "papers.bib")
     entries = BibTeX.open(path).entries.values.select { |e| e[:year].to_s.match?(/\A\d{4}\z/) }
-    excluded = data["papers"].filter_map { |doi, theme| doi unless theme }
-    data = MapRefresh.run(site, entries, data)
-    # DOI rows are stable IDs for the cached OpenAlex graph. A null theme means list only.
-    index = data["papers"].each_with_index.to_h { |(doi, _), i| [doi, i] }
-    records = entries.map do |e|
-      doi = MapRefresh.doi(e[:doi])
-      id = index[doi]
-      { key: e.key.to_s, year: e[:year].to_s.to_i, id: id, excluded: excluded.include?(doi), theme: id && data["papers"][id][1],
-        terms: map_terms(e) }
-    end
-    seeds = records.select { |p| p[:theme] }
-    records.each do |p|
-      next if p[:theme] || p[:excluded]
+    years = entries.map { |entry| entry[:year].to_s.to_i }.uniq.sort.reverse
+    themes = landscape.fetch("themes")
+    papers = landscape.fetch("papers")
+    graph = MapRefresh.run(site, entries)
 
-      p[:theme] = infer_theme(p, seeds)
-      p[:inferred] = true
+    # Only curated research themes can seed new papers. The last category is grey.
+    seeds = entries.group_by { |e| papers.dig(MapRefresh.doi(e[:doi]), "theme") }
+    seeds.delete(nil)
+    seeds.delete(themes.length - 1)
+    seeds.transform_values! { |group| group.map { |entry| map_terms(entry) } }
+
+    nodes = entries.filter_map do |entry|
+      doi = MapRefresh.doi(entry[:doi])
+      position = papers[doi]
+      node = { key: entry.key.to_s, doi: doi, year: entry[:year].to_s.to_i }
+      if position
+        node.merge(theme: position.fetch("theme"), xy: position.fetch("xy"),
+                   mobile: position.fetch("mobile"), related: position.fetch("related"))
+      else
+        theme = infer_theme(map_terms(entry), seeds)
+        status = theme ? "estimated in #{themes[theme]}" : "list only"
+        Jekyll.logger.warn("Research map:", "#{entry.key} is #{status}. Review the landscape snapshot.")
+        next unless theme
+
+        node.merge(theme: theme)
+      end
     end
-    nodes = records.select { |p| p[:theme] }.map { |p| p.except(:terms, :excluded) }
-    ids = nodes.each_with_index.filter_map { |p, i| [p[:id], i] if p[:id] }.to_h
-    links = data["links"].filter_map do |a, b, count|
-      [ids[a], ids[b], count] if ids[a] && ids[b]
+
+    # Resolve DOI links only after list-only and removed records have been dropped.
+    index = nodes.each_with_index.to_h { |node, i| [node[:doi], i] }
+    nodes.each do |node|
+      doi = node.delete(:doi)
+      links = node[:related] || reference_links(graph.dig("neighbours", doi) || {})
+      node[:related] = links.filter_map do |target, score, shared, cited|
+        [index[target], score, shared, cited] if index.key?(target)
+      end.take(5)
     end
-    { "years" => records.map { |p| p[:year] }.uniq.sort.reverse,
-      "graph" => { themes: data["themes"], nodes: nodes, links: links } }
+    { "years" => years, "graph" => { themes: themes, nodes: nodes } }
   end
 
   private
+
+  def reference_links(neighbours)
+    neighbours.sort_by { |doi, count| [-count, doi] }.map { |doi, count| [doi, count, count, nil] }
+  end
 
   def map_terms(entry)
     text = [entry[:title], entry[:abstract]].join(" ").downcase
@@ -45,13 +62,11 @@ module ResearchMap
     end.uniq
   end
 
-  # Papers without indexed references never create links or become seeds for further matches.
-  def infer_theme(paper, seeds)
-    terms = paper[:terms]
-    scores = seeds.group_by { |p| p[:theme] }.map do |theme, group|
-      matches = group.map do |p|
-        common = (terms & p[:terms]).size
-        common < 4 ? 0.0 : common / Math.sqrt(terms.size * p[:terms].size)
+  def infer_theme(terms, seeds)
+    scores = seeds.map do |theme, group|
+      matches = group.map do |other|
+        common = (terms & other).size
+        common < 4 ? 0.0 : common / Math.sqrt(terms.size * other.size)
       end
       [matches.max(3).sum / 3, theme]
     end.sort.reverse

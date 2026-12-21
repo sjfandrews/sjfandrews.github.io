@@ -33,7 +33,7 @@ module MapRefresh
     end
   end
 
-  def cluster(refs, baseline)
+  def cluster(refs)
     script = File.join(__dir__, "research_map.R")
     env = {}
     library = File.expand_path("../.bundle/map-r", __dir__)
@@ -43,66 +43,56 @@ module MapRefresh
 
     result = JSON.parse(out)
     raise "No shared references" if result.fetch("links").empty?
-    seeds = baseline.fetch("papers").to_h
-    papers = result.fetch("dois").map { |key| [key, seeds[key]] }
-    # Leiden IDs are arbitrary. Recover the established names by overlap.
-    clusters = result.fetch("active").zip(result.fetch("groups")).group_by(&:last)
-    clusters.each_value do |pairs|
-      votes = pairs.filter_map { |i, _| seeds[papers[i].first] }.tally
-      winner = votes.max_by { |_, n| n }&.first
-      pairs.each { |i, _| papers[i][1] = winner } if winner
+    # Community IDs are diagnostic. The landscape owns the editorial themes.
+    dois = result.fetch("dois")
+    communities = result.fetch("active").map { |i| dois.fetch(i) }.zip(result.fetch("groups")).to_h
+    neighbours = Hash.new { |h, k| h[k] = {} }
+    result.fetch("links").each do |a, b, count|
+      neighbours[dois.fetch(a)][dois.fetch(b)] = count
+      neighbours[dois.fetch(b)][dois.fetch(a)] = count
     end
-    # A merged or split cluster must not make an established theme disappear.
-    represented = papers.filter_map { |key, _| seeds[key] }.uniq
-    if (represented - papers.map(&:last)).any?
-      Jekyll.logger.warn("Research map:", "Theme overlap ambiguous. Keeping established labels for known papers.")
-      papers.each { |row| row[1] = seeds[row.first] if seeds[row.first] }
-    end
-    Jekyll.logger.info("Leiden:", "#{clusters.size} communities at resolution 1.4")
-    { "papers" => papers, "links" => result.fetch("links"), "themes" => baseline.fetch("themes") }
+    Jekyll.logger.info("Leiden:", "#{communities.values.uniq.size} reference communities at resolution 1.4")
+    { "communities" => communities, "neighbours" => neighbours }
   end
 
-  def run(site, entries, baseline)
+  def run(site, entries)
+    previous = {}
     dir = ENV.fetch("RESEARCH_MAP_CACHE") { site.in_source_dir(".research-map-cache") }
     path = File.join(dir, "snapshot.json")
     source = File.file?(path) ? path : ENV["RESEARCH_MAP_PREVIOUS"]
-    previous = source && File.file?(source) ? JSON.parse(File.read(source)) : {}
-    previous = {} unless previous.is_a?(Hash) && previous["graph"].is_a?(Hash)
+    if source && File.file?(source)
+      cached = JSON.parse(File.read(source))
+      previous = cached if cached.dig("graph", "neighbours").is_a?(Hash)
+    end
     inputs = [site.in_source_dir("_bibliography/papers.bib"), __FILE__, File.join(__dir__, "research_map.R")]
-    fingerprint = Digest::SHA256.hexdigest(inputs.map { |file| File.read(file) }.join + JSON.generate(baseline))
+    fingerprint = Digest::SHA256.hexdigest(inputs.map { |file| File.read(file) }.join)
     if previous["fingerprint"] == fingerprint
       Jekyll.logger.info("Research map:", "Reusing cached OpenAlex graph")
       return previous.fetch("graph")
     end
 
-    excluded = baseline["papers"].filter_map { |key, theme| key unless theme }
-    keys = entries.map { |e| doi(e[:doi]) }.grep(%r{\A10\.\d+/[^|\s,]+\z}).uniq.sort - excluded
+    keys = entries.map { |e| doi(e[:doi]) }.grep(%r{\A10\.\d+/[^|\s,]+\z}).uniq.sort
     fresh = keys.each_slice(20).each_with_object({}) { |batch, all| all.merge!(fetch(batch)) }
     old = previous.fetch("refs", {})
     refs = keys.to_h { |key| [key, fresh[key].to_a.empty? ? old.fetch(key, []) : fresh[key]] }
     raise "No indexed references returned" if fresh.values.all?(&:empty?)
-    known = baseline["papers"].map(&:first) & keys
-    raise "Incomplete OpenAlex response" if known.count { |k| refs[k].empty? } > known.size * 0.1
+    known = keys.select { |key| !old[key].to_a.empty? }
+    raise "Incomplete OpenAlex response" if known.count { |k| fresh[k].to_a.empty? } > known.size * 0.1
     missing = keys.select { |k| refs[k].empty? }
     Jekyll.logger.warn("Research map:", "No references for #{missing.join(', ')}") unless missing.empty?
 
-    graph = cluster(refs, baseline)
-    prior = (previous["graph"] || baseline)["papers"].to_h
-    graph["papers"].each do |key, theme|
-      next unless theme && prior[key] != theme
-      Jekyll.logger.info("Research map:", "#{key} → #{graph['themes'][theme]}")
-    end
+    graph = cluster(refs)
     FileUtils.mkdir_p(dir)
     Tempfile.create("snapshot", dir) do |file|
       file.write(JSON.generate({ fingerprint: fingerprint, refs: refs, graph: graph }))
       file.close
       File.rename(file.path, path)
     end
-    Jekyll.logger.info("Research map:", "#{graph['papers'].size}/#{keys.size} reference lists, #{graph['links'].size} links")
+    Jekyll.logger.info("Research map:", "#{keys.size - missing.size}/#{keys.size} reference lists")
     graph
   rescue StandardError => e
     message = e.message.gsub(/api_key=[^& ]+/, "api_key=[redacted]")
     Jekyll.logger.warn("Research map:", "#{message}. Using last available graph.")
-    previous.is_a?(Hash) && previous["graph"].is_a?(Hash) ? previous["graph"] : baseline
+    previous.fetch("graph", {})
   end
 end
