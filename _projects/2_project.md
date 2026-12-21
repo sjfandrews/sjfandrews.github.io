@@ -15,7 +15,8 @@ I extended this work beyond clinical diagnosis to Alzheimer’s disease endophen
 
 ## Selected publications
 
-- Boeriu AI, Gu T, Fulton-Howard B, et al. (2026). “Ancestry-specific effects of APOE on Alzheimer Disease Endophenotypes.” *medRxiv*. [doi:10.64898/2026.03.23.26349095](https://doi.org/10.64898/2026.03.23.26349095).
+- Boeriu AI, Gu T, Fulton-Howard B, et al. (2026). “Ancestry-specific effects of apolipoprotein E on Alzheimer’s disease endophenotypes.” *Alzheimer’s & Dementia*. [doi:10.1002/alz.71987](https://doi.org/10.1002/alz.71987).
+- Mendoza-Villena EP, Neelamegam M, Phillips N, et al. (2026). “Alcohol use and APOE ε4 interaction with cognitive domains among American adults from diverse racial/ethnic groups: A HABS-HD study.” *Alzheimer’s & Dementia: Behavior & Socioeconomics of Aging*. [doi:10.1002/bsa3.70077](https://doi.org/10.1002/bsa3.70077).
 - Belloy ME, Andrews SJ, Le Guen Y, et al. (2023). “APOE Genotype and Alzheimer Disease Risk Across Age, Sex, and Population Ancestry.” *JAMA Neurology*. [doi:10.1001/jamaneurol.2023.3599](https://doi.org/10.1001/jamaneurol.2023.3599).
 - Andrews SJ, Boeriu AI, Belloy ME, et al. (2024). “Dementia risk scores, apolipoprotein E, and risk of Alzheimer’s disease: One size does not fit all.” *Alzheimer’s & Dementia*. [doi:10.1002/alz.14300](https://doi.org/10.1002/alz.14300).
 - Andrews SJ, Das D, Anstey KJ, Easteal S. (2015). “Interactive Effect of APOE Genotype and Blood Pressure on Cognitive Decline: The PATH Through Life Study.” *Journal of Alzheimer’s Disease*. [doi:10.3233/JAD-140630](https://doi.org/10.3233/JAD-140630).
