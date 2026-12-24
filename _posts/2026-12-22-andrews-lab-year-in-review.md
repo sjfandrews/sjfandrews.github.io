@@ -27,7 +27,7 @@ As 2026 draws to a close, I wanted to take a moment to reflect on what we’ve a
 
 ## Lab achievements
 
-Much of our research this year focused on two related questions. How can we better predict who will develop dementia by combining genetic and environmental risk factors? And how do these risk factors influence the biological processes underlying ageing and neurodegeneration? In pursuing these questions, we published eight papers, posted four additional preprints and collaborated on five other papers and preprints.
+Much of our research this year focused on two related questions. How can we better predict who will develop dementia by combining genetic and environmental risk factors? And how do these risk factors influence the biological processes underlying ageing and neurodegeneration? In pursuing these questions, we published eight papers, posted four additional preprints and collaborated on six other papers and preprints.
 
 Meri Okorie became the lab’s first PhD graduate! Meri also published the first two papers from her dissertation, one on [improving Alzheimer’s disease (AD) risk prediction using cross-ancestry polygenic risk scores](https://doi.org/10.1002/alz.71529) and the other on [how dementia polyexposure scores relate to cognition and AD biomarkers](https://doi.org/10.1002/alz.71567). She submitted her [third paper](https://doi.org/10.64898/2026.07.07.26357509), bringing these two lines of research together to examine the independent contributions of genetic, clinical and social risk factors to AD biomarkers.
 
