@@ -1,10 +1,21 @@
 name: Prepare research map
-description: Reuse the last good OpenAlex snapshot and install Leiden dependencies when needed
+description: Prepare OpenAlex, Leiden and SPECTER2 for the publications page
 runs:
   using: composite
   steps:
     - shell: bash
-      run: echo "RESEARCH_MAP_CACHE=$RUNNER_TEMP/research-map" >> "$GITHUB_ENV"
+      run: |
+        echo "RESEARCH_MAP_CACHE=$RUNNER_TEMP/research-map" >> "$GITHUB_ENV"
+        echo "RESEARCH_MAP_VECTORS=$RUNNER_TEMP/landscape/specter2.json" >> "$GITHUB_ENV"
+        echo "RESEARCH_MAP_LAYOUT=$RUNNER_TEMP/landscape/layout.json" >> "$GITHUB_ENV"
+    - uses: astral-sh/setup-uv@v6
+      with:
+        enable-cache: false
+    - uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}/landscape
+        key: specter2-${{ hashFiles('bin/specter2.py') }}-${{ hashFiles('_bibliography/papers.bib', '_data/research_landscape.json', 'bin/research_layout.py', 'bin/research_themes.rb') }}
+        restore-keys: specter2-${{ hashFiles('bin/specter2.py') }}-
     - uses: actions/cache@v4
       id: map
       with:

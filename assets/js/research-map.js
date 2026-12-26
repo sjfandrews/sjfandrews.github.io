@@ -116,40 +116,20 @@
   function landscape(narrow) {
     const w = narrow ? 440 : 1000, h = narrow ? 786 : 612;
     svg.setAttribute("viewBox", "0 0 "+w+" "+h);
-    const coords = p => narrow ? p.mobile : p.xy;
-    for (const p of nodes) {
-      const anchors = p.related.map(([q]) => q).filter(coords);
-      const peers = anchors.length ? anchors : groups[p.theme].papers.filter(coords);
-      [p.x, p.y] = coords(p) || [0,1].map(k => peers.length
-        ? peers.reduce((s,q) => s + coords(q)[k], 0) / peers.length
-        : [w/2,h/2][k]);
-    }
-    const gap=narrow?29:27;
-    for (let pass=0;pass<35;pass++) {
-      for (let i=0;i<nodes.length;i++) for(let j=0;j<i;j++) {
-        const a=nodes[i], b=nodes[j], dx=a.x-b.x, dy=a.y-b.y;
-        if (a.xy && b.xy) continue;
-        const distance=Math.hypot(dx,dy);
-        if(distance>=gap) continue;
-        const shift=(gap-distance)/2;
-        const mx=distance?shift*dx/distance:shift, my=distance?shift*dy/distance:0;
-        if (!a.xy) { a.x+=mx; a.y+=my; }
-        if (!b.xy) { b.x-=mx; b.y-=my; }
-      }
-      for (const p of nodes) {
-        p.x=Math.min(w-18,Math.max(18,p.x));
-        p.y=Math.min(h-18,Math.max(18,p.y));
-      }
-    }
+    for (const p of nodes) [p.x, p.y] = narrow ? p.mobile : p.xy;
     // The final category holds grey dots without contours.
     groups.slice(0,-1).forEach((g,i) => terrain(g.papers,i,w,h,narrow?21:28));
   }
 
-  // Anchor labels in the open spaces of the two curated projections.
+  // Follow each theme's dense core when the projection changes.
   function labelThemes(narrow) {
-    const anchors = narrow
-      ? [[304,485], [335,290], [85,219], [151,688], [354,637], [312,45], [116,477], [130,124], [88,684]]
-      : [[401,320], [648,419], [625,39], [204,298], [275,573], [835,498], [458,147], [730,155], [215,70]];
+    const anchors = groups.slice(0, -1).map(({papers}) => {
+      if (!papers.length) return [0, 0];
+      const weights = papers.map(p => papers.reduce((s, q) =>
+        s + Math.exp(-((p.x-q.x)**2 + (p.y-q.y)**2) / (narrow ? 2800 : 5000)), 0));
+      const total = weights.reduce((a,b) => a+b);
+      return ["x","y"].map(k => papers.reduce((s,p,i) => s + weights[i]*p[k], 0) / total);
+    });
     const short = narrow
       ? ["AD genetics", "Ancestry", "Causal inference", "Mitochondria", "Multi-omics",
         "Cognitive aging", "Resilience", "Risk & prevention", "COVID-19"]
@@ -179,13 +159,14 @@
         label.setAttribute("x", x);
         label.setAttribute("y", y);
         const r = label.getBBox();
+        const padding = narrow ? 17 : 22;
         let best = Infinity, dx = 0, dy = 0;
         for (let v=-120; v<=120; v+=4) for (let u=-100; u<=100; u+=4) {
           const score = v*v + 1.4*u*u;
           if (score >= best) continue;
           const left = r.x+u, top = r.y+v, right = left+r.width, bottom = top+r.height;
           if (left<5 || right>width-5 || top<4 || bottom>height-4) continue;
-          if (nodes.some(p => p.x>left-15 && p.x<right+15 && p.y>top-15 && p.y<bottom+15)) continue;
+          if (nodes.some(p => p.x>left-padding && p.x<right+padding && p.y>top-padding && p.y<bottom+padding)) continue;
           if (boxes.some(b => left<b.x+b.width+6 && right>b.x-6 && top<b.y+b.height+5 && bottom>b.y-5)) continue;
           best = score;
           dx = u;
@@ -288,7 +269,7 @@
     const header = document.createElement("div");
     header.className = "rm-heading rm-t" + i;
     const title = p ? button(themes[i], () => chooseGroup(i, true)) : document.createElement("strong");
-    if (p) title.append(" · " + p.year + (!p.xy ? " · Estimated position" : ""));
+    if (p) title.append(" · " + p.year + (p.estimated ? " · Estimated theme" : ""));
     else title.textContent = themes[i] + " · " + groups[i].papers.filter(q => q.year <= +slider.value).length + " papers";
     header.append(title, button("Clear", () => reset(true)));
     caption.append(header);
