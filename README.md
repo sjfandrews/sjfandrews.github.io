@@ -26,9 +26,11 @@ Theme runtime files are supplied by the pinned `al_folio_core` and related `al_*
 
 ## Research map
 
-Add published records to `_bibliography/papers.bib` and build normally. The publications page derives its year headings from the bibliography. The map uses the nine curated themes in `_data/research_landscape.json`. Check the build log for new papers marked as estimated or list only.
+Add published records to `_bibliography/papers.bib` and build normally. The publications page derives its year headings from the bibliography. The map uses the nine curated themes in `_data/research_landscape.json`. For a new DOI, SPECTER2 compares the title and available abstract with curated papers and estimates a theme. The map recomputes all positions together with t-SNE when papers, text or themes change. Check the build log for papers marked as estimated or list only.
 
-When the bibliography changes, Jekyll refreshes OpenAlex references and runs Leiden for reference analysis. Existing labels, coordinates and hybrid citation rankings stay fixed. GitHub Actions caches successful refreshes. Local refreshes use R with `igraph`, `Matrix` and `jsonlite`. Run `bundle exec ruby bin/test_research_map.rb` for offline checks.
+GitHub Actions sets up `uv` automatically. For a local rebuild, put `uv` on your PATH. The first run downloads Python 3.11 if needed, the dependencies and model weights. An unchanged layout loads from cache. If the projection fails, the site falls back to the saved positions.
+
+When the bibliography changes, Jekyll refreshes OpenAlex references and runs Leiden for reference analysis. Curated labels and hybrid citation rankings stay fixed. GitHub Actions caches successful refreshes. Local refreshes use R with `igraph`, `Matrix` and `jsonlite`. Run `bundle exec ruby bin/test_research_map.rb` for offline checks.
 
 See the [research map decision log](docs/research-map.md) for the experiments, update process and snapshot maintenance.
 
