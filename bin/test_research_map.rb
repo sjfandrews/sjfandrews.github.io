@@ -80,16 +80,23 @@ Dir.mktmpdir do |dir|
   raise unless cold.map { |n| n[:theme] } == [1, 0] && cold.first[:related].empty?
 
   MapRefresh.instance_variable_set(:@offline, false)
+  # The saved layout works without weights. New or edited texts must still trigger inference.
+  texts = papers.keys.to_h { |doi| [doi, [titles.fetch(doi.split("/").last), ""]] }
+  landscape["snapshot_key"] = ResearchThemes.snapshot_key(texts, papers, 2)
+  saved = write.call(%w[a b c])["graph"][:nodes]
+  raise unless saved.first[:xy] == [0, 0] && ResearchThemes.instance_variable_get(:@batches).nil?
+  changed = texts.merge("10.1/a" => [titles.fetch("a"), "New abstract"])
+  raise if ResearchThemes.snapshot_key(changed, papers, 2) == landscape["snapshot_key"]
   first = write.call(%w[a b c e])
   raise unless first["graph"][:nodes].map { |n| n[:key] } == %w[a b c]
   raise unless first["graph"][:nodes][1][:related] == [[2, 0.8, 4, 2]]
-  raise unless first == write.call(%w[a b c e]) && MapRefresh.instance_variable_get(:@requests) == 1
+  raise unless first == write.call(%w[a b c e]) && MapRefresh.instance_variable_get(:@requests) == 2
 
   # Two agreeing curated neighbours. Cross-theme links cannot pull the dot away.
   papers["10.1/a"].merge!("xy" => [100, 100], "mobile" => [100, 150])
   papers["10.1/g"] = { "theme" => 0, "xy" => [200, 100], "mobile" => [200, 150], "related" => [] }
   updated = write.call(%w[a b c g d])
-  raise unless updated["years"] == [2027, 2026] && MapRefresh.instance_variable_get(:@requests) == 2
+  raise unless updated["years"] == [2027, 2026] && MapRefresh.instance_variable_get(:@requests) == 3
   new_node = updated["graph"][:nodes].last
   raise unless new_node[:key] == "d" && new_node[:theme] == 0 && new_node[:estimated]
   raise unless new_node[:xy] == [5, 4] && new_node[:mobile] == [4, 5]
@@ -97,12 +104,24 @@ Dir.mktmpdir do |dir|
   raise unless ResearchThemes.instance_variable_get(:@sizes) == [3, 5]
   raise unless new_node[:related] == [[1, 2, 2, nil]]
   cached = JSON.parse(File.read(File.join(dir, "snapshot.json")))
-  raise unless cached.dig("graph", "communities").keys.sort == %w[10.1/a 10.1/b 10.1/c 10.1/d 10.1/g]
+  raise unless cached.fetch("refs").keys.sort == %w[10.1/a 10.1/b 10.1/c 10.1/d 10.1/g]
+  raise if cached.key?("graph")
+
+  # Count distinct shared works once. Break ties by DOI and ignore self and zero overlap.
+  refs = { "x" => %w[W1 W1 W2], "z" => %w[W2], "b" => %w[W1 W1], "c" => %w[W2 W1], "q" => %w[W3] }
+  links = filter.send(:reference_links, "x", refs)
+  raise unless links == [["c", 2, 2, nil], ["b", 1, 1, nil], ["z", 1, 1, nil]]
+  raise unless filter.send(:reference_links, "missing", refs).empty?
 
   MapRefresh.instance_variable_set(:@offline, true)
   batches = ResearchThemes.instance_variable_get(:@batches)
   raise unless batches.map(&:size) == [3, 2] # Identical texts share a vector and unchanged vectors are cached.
   ResearchThemes.instance_variable_set(:@offline, true)
+  raise unless updated == write.call(%w[a b c g d])
+  # A failed refresh can still use older reference lists, including the pre-cleanup cache.
+  cached["graph"] = { "neighbours" => {} }
+  cached["fingerprint"] = "older"
+  File.write(File.join(dir, "snapshot.json"), JSON.generate(cached))
   raise unless updated == write.call(%w[a b c g d])
   raise unless write.call(%w[a b c g f])["graph"][:nodes].map { |n| n[:key] } == %w[a b c g]
   raise unless write.call(%w[d b])["graph"][:nodes].map { |n| n[:key] } == ["b"]

@@ -25,7 +25,8 @@ def spread(unit, lower, upper, gap):
     return points.round(2).tolist()
 
 
-def project(papers, grey, weight=.158):
+# Match the theme pull relative to SPECTER3-Large fifth-neighbour distances.
+def project(papers, grey, weight=.38275255137404074):
     keys = sorted(papers)
     rows = [papers[d] for d in keys]
     vectors = np.array([p["vector"] for p in rows])

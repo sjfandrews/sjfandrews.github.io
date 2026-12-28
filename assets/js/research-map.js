@@ -8,7 +8,7 @@
   const period = root.querySelector("output");
   const contours = root.querySelector(".rm-contours");
   const groups = themes.map((name, i) => ({
-    name, papers: nodes.filter(p => p.theme === i).sort((a, b) => b.year - a.year)
+    name, papers: nodes.filter(p => p.theme === i)
   }));
   for (const paper of nodes) {
     const entry = document.getElementById(paper.key);
@@ -131,9 +131,10 @@
       return ["x","y"].map(k => papers.reduce((s,p,i) => s + weights[i]*p[k], 0) / total);
     });
     const short = narrow
-      ? ["AD genetics", "Ancestry", "Causal inference", "Mitochondria", "Multi-omics",
-        "Cognitive aging", "Resilience", "Risk & prevention", "COVID-19"]
-      : {0:"AD genetics", 1:"Ancestry & diversity", 4:"Multi-omics"};
+      ? ["Aging & resilience", "Genes & mechanisms", "Mitochondria", "Causal inference",
+        "Ancestry & APOE", "Risk assessment", "COVID-19 & GWAS"]
+      : ["Cognitive aging & resilience", "AD genetics & mechanisms", "Mitochondrial genetics",
+        "Causal inference", "Ancestry & APOE", "Dementia risk assessment", "COVID-19 & GWAS"];
     const {width, height} = svg.viewBox.baseVal;
     const placed = [];
     anchors.forEach(([x,y],i) => {
