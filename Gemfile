@@ -6,7 +6,10 @@ gem 'jekyll'
 
 # Core plugins that directly affect site building
 group :jekyll_plugins do
-    gem 'jekyll-3rd-party-libraries'
+    # Temporary until upstream PR #2 ships with support for css_parser 3.
+    gem 'jekyll-3rd-party-libraries', '= 0.0.2',
+        git: 'https://github.com/george-gca/jekyll-3rd-party-libraries.git',
+        ref: '489927d8bcf83b841d0f458f97bb403938511ff9'
     gem 'jekyll-archives-v2'
     gem 'jekyll-cache-bust'
     gem 'jekyll-email-protect'
@@ -32,7 +35,8 @@ end
 
 # Gems for development or external data fetching (outside :jekyll_plugins)
 group :other_plugins do
-    gem 'css_parser'
+    gem 'css_parser', '~> 3.0'
+    gem 'activesupport', '~> 8.1', '>= 8.1.4.1', require: false
     gem 'observer'       # used by jekyll-scholar
     gem 'ostruct'        # used by jekyll-twitter-plugin
     # gem 'terser'         # used by jekyll-terser
@@ -51,7 +55,10 @@ group :al_folio_plugins do
     gem 'al_cookie', '= 1.0.1'
 
     gem 'al_analytics', '= 1.0.2'
-    gem 'al_citations', '= 1.0.1'
+    # Upstream PR #6 allows Active Support 8 but is not in the published gem.
+    gem 'al_citations', '= 1.0.1',
+        git: 'https://github.com/al-org-dev/al-citations.git',
+        ref: 'ef8ab02fbd4f1383d5126616be02afd985f3b355'
     gem 'al_ext_posts', '= 1.0.3'
     gem 'al_img_tools', '= 1.0.3'
     gem 'al_search', '= 1.0.3'
