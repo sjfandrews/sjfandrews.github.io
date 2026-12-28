@@ -1,40 +1,36 @@
 # frozen_string_literal: true
 
+require "open3"
 require_relative "research_map"
 
 module ResearchThemes
   module_function
 
   def encode(batch)
-    # Keep model weights local and out of the site and the graph cache.
-    env = { "HF_HUB_CACHE" => ENV.fetch("HF_HUB_CACHE", File.expand_path("../.bundle/specter2", __dir__)) }
-    out, err, status = Open3.capture3(env, "uv", "run", "--script", File.join(__dir__, "specter2.py"),
+    # Keep model weights local and out of the site and the reference cache.
+    env = { "HF_HUB_CACHE" => ENV.fetch("HF_HUB_CACHE", File.expand_path("../.bundle/specter3", __dir__)) }
+    out, err, status = Open3.capture3(env, "uv", "run", "--script", File.join(__dir__, "specter3.py"),
                                       stdin_data: JSON.generate(batch))
-    raise "SPECTER2 failed: #{err.lines.last}" unless status.success?
+    raise "SPECTER3-Large failed: #{err.lines.last}" unless status.success?
 
     vectors = JSON.parse(out)
-    raise "Invalid SPECTER2 output" unless vectors.size == batch.size && vectors.all? { |v| v.size == 768 }
+    raise "Invalid SPECTER3-Large output" unless vectors.size == batch.size && vectors.all? { |v| v.size == 2560 }
 
     vectors
   end
 
   def embeddings(site, texts)
     dir = ENV.fetch("RESEARCH_MAP_CACHE") { site.in_source_dir(".research-map-cache") }
-    path = ENV.fetch("RESEARCH_MAP_VECTORS", File.join(dir, "specter2.json"))
-    version = Digest::SHA256.file(File.join(__dir__, "specter2.py")).hexdigest
+    path = ENV.fetch("RESEARCH_MAP_VECTORS", File.join(dir, "specter3.json"))
+    version = Digest::SHA256.file(File.join(__dir__, "specter3.py")).hexdigest
     keys = texts.transform_values { |text| Digest::SHA256.hexdigest(version + JSON.generate(text)) }
     cache = File.file?(path) ? JSON.parse(File.read(path)) : {}
     pending = keys.invert.reject { |key, _| cache.key?(key) }
     unless pending.empty?
-      Jekyll.logger.info("SPECTER2:", "Encoding #{pending.size} titles and available abstracts")
+      Jekyll.logger.info("SPECTER3-Large:", "Encoding #{pending.size} titles and available abstracts")
       batch = pending.values.map { |doi| texts.fetch(doi) }
       cache.merge!(pending.keys.zip(encode(batch)).to_h)
-      FileUtils.mkdir_p(File.dirname(path))
-      Tempfile.create("vectors", File.dirname(path)) do |file|
-        file.write(JSON.generate(cache.slice(*keys.values)))
-        file.close
-        File.rename(file.path, path)
-      end
+      MapRefresh.write_cache(path, cache.slice(*keys.values))
     end
     keys.transform_values { |key| cache.fetch(key) }
   end
@@ -68,7 +64,12 @@ module ResearchThemes
     layout
   end
 
-  def layout(site, entries, papers, grey)
+  def snapshot_key(texts, curated, grey)
+    themes = curated.transform_values { |paper| paper.fetch("theme") }
+    Digest::SHA256.hexdigest(JSON.generate([texts.sort, themes.sort, grey]))
+  end
+
+  def layout(site, entries, papers, grey, snapshot = nil)
     current = entries.to_h { |entry| [MapRefresh.doi(entry[:doi]), entry] }
     curated = papers.slice(*current.keys)
     texts = current.transform_values do |e|
@@ -76,10 +77,12 @@ module ResearchThemes
     end
     texts.delete_if { |doi, (title, _)| doi.empty? || title.empty? }
     return curated if texts.size < 3 || curated.empty?
+    # Normal builds can serve the reviewed projection without downloading model weights.
+    return curated if snapshot == snapshot_key(texts, curated, grey)
 
     dir = ENV.fetch("RESEARCH_MAP_CACHE") { site.in_source_dir(".research-map-cache") }
     path = ENV.fetch("RESEARCH_MAP_LAYOUT", File.join(dir, "layout.json"))
-    scripts = [__FILE__, File.join(__dir__, "specter2.py"), File.join(__dir__, "research_layout.py")]
+    scripts = [__FILE__, File.join(__dir__, "specter3.py"), File.join(__dir__, "research_layout.py")]
     version = scripts.map { |f| Digest::SHA256.file(f).hexdigest }
     reference = curated.transform_values { |p| p.slice("theme", "xy") }
     key = Digest::SHA256.hexdigest(JSON.generate([texts.sort, reference.sort, grey, version]))
@@ -97,13 +100,8 @@ module ResearchThemes
     end
     positions = project(rows, grey)
     positions.each { |doi, point| point["theme"] = themes.fetch(doi) }
-    FileUtils.mkdir_p(File.dirname(path))
-    Tempfile.create("layout", File.dirname(path)) do |file|
-      file.write(JSON.generate(key: key, positions: positions))
-      file.close
-      File.rename(file.path, path)
-    end
-    Jekyll.logger.info("Research map:", "Reprojected #{positions.size} papers with SPECTER2 and t-SNE")
+    MapRefresh.write_cache(path, key: key, positions: positions)
+    Jekyll.logger.info("Research map:", "Reprojected #{positions.size} papers with SPECTER3-Large and t-SNE")
     positions
   rescue StandardError => e
     Jekyll.logger.warn("Research map:", "#{e.message}. Using curated positions. New papers remain in the list only.")

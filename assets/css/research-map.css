@@ -13,30 +13,25 @@
 }
 [data-theme=dark] .research-map summary, [data-theme=dark] .rm-caption a { color: #72befa; }
 .rm-plot svg { display: block; width: 100%; margin: 1rem 0 .6rem; }
-.rm-t0 { color: #365ab4; }
-.rm-t1 { color: #ae3f74; }
-.rm-t2 { color: #7245a4; }
-.rm-t3 { color: #00796e; }
-.rm-t4 { color: #976020; }
-.rm-t5 { color: #bd4926; }
-.rm-t6 { color: #987100; }
-.rm-t7 { color: #147394; }
-.rm-t8 { color: #57792f; }
-.rm-t9 { color: #68767e; }
-[data-theme=dark] .rm-t0 { color: #77a4ff; }
-[data-theme=dark] .rm-t1 { color: #f987bc; }
-[data-theme=dark] .rm-t2 { color: #c598ff; }
-[data-theme=dark] .rm-t3 { color: #59d8bf; }
-[data-theme=dark] .rm-t4 { color: #eeb27b; }
-[data-theme=dark] .rm-t5 { color: #ff976e; }
-[data-theme=dark] .rm-t6 { color: #f6ce61; }
-[data-theme=dark] .rm-t7 { color: #66c7e9; }
-[data-theme=dark] .rm-t8 { color: #b4d872; }
-[data-theme=dark] .rm-t9 { color: #b2bec6; }
+.rm-t0 { color: #bd4926; }
+.rm-t1 { color: #365ab4; }
+.rm-t2 { color: #00796e; }
+.rm-t3 { color: #7245a4; }
+.rm-t4 { color: #ae3f74; }
+.rm-t5 { color: #147394; }
+.rm-t6 { color: #57792f; }
+.rm-t7 { color: #68767e; }
+[data-theme=dark] .rm-t0 { color: #ff976e; }
+[data-theme=dark] .rm-t1 { color: #77a4ff; }
+[data-theme=dark] .rm-t2 { color: #59d8bf; }
+[data-theme=dark] .rm-t3 { color: #c598ff; }
+[data-theme=dark] .rm-t4 { color: #f987bc; }
+[data-theme=dark] .rm-t5 { color: #66c7e9; }
+[data-theme=dark] .rm-t6 { color: #b4d872; }
+[data-theme=dark] .rm-t7 { color: #b2bec6; }
 .rm-link { fill: none; stroke: currentColor; opacity: .55; }
 .rm-dot { cursor: pointer; }
 .rm-active .rm-dot:not(.rm-lit) { opacity: .18; }
-.rm-caption a { font-weight: 500; }
 .research-map summary { color: var(--global-theme-color); cursor: pointer; }
 .research-map details p { margin: .6rem 0 0; }
 .publications [id]:target { scroll-margin-top: 6rem; outline: 1px solid var(--global-theme-color); outline-offset: .3rem; }
@@ -74,7 +69,7 @@
 .rm-caption button:hover { text-decoration: underline; }
 .rm-heading { display: flex; justify-content: space-between; align-items: center; font-weight: 500; }
 .rm-heading button:last-child { color: var(--global-text-color); font-weight: normal; }
-.rm-caption a { display: block; font-size: 1.05rem; scroll-margin-top: 6rem; }
+.rm-caption a { display: block; font-weight: 500; font-size: 1.05rem; scroll-margin-top: 6rem; }
 .rm-caption p { margin: 1rem 0 .25rem; font-weight: 500; }
 .rm-caption ul { list-style: none; margin: 0; padding: 0; }
 .rm-caption li { border-top: 1px solid var(--global-divider-color); }
